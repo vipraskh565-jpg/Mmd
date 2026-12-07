@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>چت کلاس هشتم</title>
+<style>
+:root{--bg:#f0f2f5;--panel:#fff;--text:#111b21;--mute:#667781;--green:#008069;--out:#d9fdd3;--in:#fff;--chat:#efeae2;--line:#e9edef;--hdr:#008069;--hdrt:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b141a;--panel:#111b21;--text:#e9edef;--mute:#8696a0;--green:#00a884;--out:#005c4b;--in:#202c33;--chat:#0b141a;--line:#222d34;--hdr:#202c33;--hdrt:#e9edef}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);overflow:hidden}
+#app{display:flex;height:100%;max-width:1200px;margin:0 auto;background:var(--panel)}
+#side{width:340px;border-inline-start:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--chat)}
+header{background:var(--hdr);color:var(--hdrt);padding:12px 14px;display:flex;align-items:center;gap:10px;min-height:58px}
+header h1{font-size:17px;flex:1}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.ib{width:36px;height:36px;border-radius:50%;font-size:18px}.ib:hover{background:#ffffff22}
+#list{flex:1;overflow-y:auto}
+.it{display:flex;gap:12px;padding:12px 14px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line);width:100%;text-align:start}
+.it:hover,.it.on{background:var(--bg)}
+.av{width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.it b{display:block;font-size:15px}.it small{color:var(--mute);font-size:12px}
+.sec{padding:8px 14px;color:var(--green);font-size:12px;font-weight:700}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:4px}
+.m{max-width:78%;padding:6px 10px;border-radius:10px;background:var(--in);box-shadow:0 1px 1px #0002;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.m.me{background:var(--out);align-self:flex-start}.m:not(.me){align-self:flex-end}
+.m .n{font-size:12px;color:var(--green);font-weight:700}
+.m .t{font-size:11px;color:var(--mute);text-align:end;margin-top:2px}
+#bar{display:flex;gap:8px;padding:10px;background:var(--panel)}
+#bar input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 16px;font:inherit;outline:0}
+#send{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font-size:18px}
+.empty{margin:auto;color:var(--mute);text-align:center;padding:20px}
+#back{display:none}.m img,.m video{max-width:100%;max-height:320px;border-radius:8px;display:block;margin:2px 0;cursor:pointer}#att{width:40px;height:44px;font-size:22px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;z-index:9;padding:16px}
+.modal.show{display:grid}
+.box{background:var(--panel);border-radius:14px;padding:20px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.box input{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:11px;font:inherit;direction:ltr;text-align:right}
+.box .go{background:var(--green);color:#fff;border-radius:10px;padding:11px}
+.box p{font-size:13px;color:var(--mute)}.err{color:#d33!important}
+@media(max-width:700px){#side{width:100%;border:0}#main{display:none}#app.chat #side{display:none}#app.chat #main{display:flex}#back{display:inline-block}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header><h1>📚 کلاس هشتم</h1><button class="ib" id="add" title="افزودن با شماره">➕</button></header>
+    <div id="list"></div>
+  </aside>
+  <section id="main">
+    <header><button class="ib" id="back">→</button><div class="av" id="hav" style="width:38px;height:38px;font-size:15px"></div><h1 id="ht">یک گفتگو را انتخاب کنید</h1></header>
+    <div id="msgs"><div class="empty">یک گروه کتاب یا یک مخاطب را از لیست انتخاب کنید 💬</div></div>
+    <div id="bar" style="display:none"><button id="att" title="ارسال عکس یا فیلم">📎</button><input type="file" id="file" accept="image/*,video/*" hidden><input id="inp" placeholder="پیام بنویسید…" autocomplete="off"><button id="send">➤</button></div>
+  </section>
+</div>
+
+<div class="modal" id="mJoin"><div class="box">
+  <h3>به کلاس خوش آمدید 👋</h3>
+  <p>نام و شمارهٔ موبایل خود را وارد کنید تا بقیه بتوانند شما را با شماره اضافه کنند.</p>
+  <input id="jn" placeholder="نام شما" style="direction:rtl">
+  <input id="jp" placeholder="09123456789" inputmode="tel">
+  <p id="je" class="err"></p>
+  <button class="go" id="jg">ورود</button>
+</div></div>
+
+<div class="modal" id="mAdd"><div class="box">
+  <h3>افزودن مخاطب</h3>
+  <input id="ap" placeholder="شمارهٔ موبایل، مثلاً 09123456789" inputmode="tel">
+  <p id="ae"></p>
+  <button class="go" id="ag">جستجو و افزودن</button>
+  <button id="ac" style="color:var(--mute)">بستن</button>
+</div></div>
+
+<script>
+// ====== اینجا را بعد از ساخت پروژه در Supabase پر کنید ======
+const SUPABASE_URL="PASTE_PROJECT_URL";
+const SUPABASE_KEY="PASTE_ANON_PUBLIC_KEY";
+// ============================================================
+const BOOKS=["همه کتاب‌ها","ریاضی","علوم تجربی","ادبیات فارسی","عربی","انگلیسی","مطالعات اجتماعی","پیام‌های آسمان","کار و فناوری","تفکر و سبک زندگی","هنر","آمادگی دفاعی"];
+const $=id=>document.getElementById(id);
+let sb,uid,me=null,members={},contacts={},cur=null,ch=null,incoming={},rows=[];
+const fa=s=>String(s).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const norm=p=>{p=fa(p).replace(/\D/g,"");if(p.startsWith("98"))p=p.slice(2);if(p.startsWith("0"))p=p.slice(1);return p};
+const pid=(a,b)=>"p_"+[a,b].sort().join("_");
+
+function renderList(){
+  const L=$("list");L.textContent="";
+  const sec=t=>{const d=document.createElement("div");d.className="sec";d.textContent=t;L.appendChild(d)};
+  const item=(id,title,sub,c,other)=>{const b=document.createElement("button");b.className="it"+(cur&&cur.id===id?" on":"");
+    b.innerHTML='<div class="av"></div><div><b></b><small></small></div>';
+    b.querySelector(".av").textContent=c;b.querySelector("b").textContent=title;b.querySelector("small").textContent=sub;
+    b.onclick=()=>openChat({id,title,ch:c,other});L.appendChild(b)};
+  sec("گروه‌های کتاب");
+  BOOKS.forEach((b,i)=>item("g_"+i,b,i?"گروه درس":"همهٔ بچه‌های کلاس",i?b[0]:"🎓"));
+  const ids=new Set([...Object.keys(contacts),...Object.keys(incoming)]);
+  const rest=[...ids].filter(o=>members[o]);
+  if(rest.length){sec("مخاطبین");rest.forEach(o=>item(pid(uid,o),members[o].name,"‎"+members[o].phone,members[o].name[0],o))}
+}
+
+function draw(){
+  const box=$("msgs");box.textContent="";
+  if(!rows.length){const e=document.createElement("div");e.className="empty";e.textContent="هنوز پیامی نیست. اولین نفر باشید!";box.appendChild(e);return}
+  rows.forEach(m=>{const d=document.createElement("div");d.className="m"+(m.from_id===uid?" me":"");
+    if(m.from_id!==uid&&cur.id.startsWith("g_")){const n=document.createElement("div");n.className="n";n.textContent=(members[m.from_id]||{}).name||"عضو";d.appendChild(n)}
+    if(m.media){let el;if(m.kind==="video"){el=document.createElement("video");el.controls=true;el.preload="metadata"}else{el=document.createElement("img");el.loading="lazy";el.onclick=()=>window.open(m.media,"_blank")}el.src=m.media;d.appendChild(el)}
+    if(m.text){const t=document.createElement("div");t.textContent=m.text;d.appendChild(t)}
+    const tm=document.createElement("div");tm.className="t";tm.textContent=new Date(Number(m.ts)).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});d.appendChild(tm);box.appendChild(d)});
+  box.scrollTop=box.scrollHeight;
+}
+
+async function openChat(c){
+  cur=c;$("app").classList.add("chat");$("ht").textContent=c.title;$("hav").textContent=c.ch;
+  $("bar").style.display="flex";renderList();
+  if(ch){sb.removeChannel(ch);ch=null}
+  $("msgs").innerHTML='<div class="empty">در حال بارگذاری…</div>';
+  const id=c.id;
+  const {data,error}=await sb.from("msgs").select("*").eq("chat",id).order("ts",{ascending:false}).limit(300);
+  if(cur.id!==id)return;
+  if(error){$("msgs").innerHTML='<div class="empty">خطا در دریافت پیام‌ها</div>';return}
+  rows=data.reverse();draw();
+  ch=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"msgs",filter:"chat=eq."+id},p=>{
+    if(cur&&cur.id===id&&!rows.some(r=>r.id===p.new.id)){rows.push(p.new);draw()}}).subscribe();
+}
+
+async function insertMsg(extra){
+  const m={chat:cur.id,from_id:uid,to_id:cur.id.startsWith("p_")?cur.other:null,ts:Date.now(),text:"",...extra};
+  const {data,error}=await sb.from("msgs").insert(m).select().single();
+  if(error)throw error;
+  if(!rows.some(r=>r.id===data.id)){rows.push(data);draw()}
+}
+async function send(){
+  const v=$("inp").value.trim();if(!v||!cur)return;$("inp").value="";
+  try{await insertMsg({text:v.slice(0,2000)})}catch(e){$("inp").value=v}
+}
+
+async function shrink(f){try{const b=await createImageBitmap(f);const k=Math.min(1,1280/Math.max(b.width,b.height));const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.82))||f}catch(e){return f}}
+$("att").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f||!cur)return;
+  const inp=$("inp"),ph=inp.placeholder;const kind=f.type.startsWith("video")?"video":"image";
+  try{
+    inp.placeholder="در حال ارسال…";inp.disabled=true;
+    const blob=kind==="image"?await shrink(f):f;
+    if(blob.size>45*1024*1024){inp.placeholder="حجم فایل بیش از ۴۵ مگابایت است";setTimeout(()=>{inp.placeholder=ph},3000);inp.disabled=false;return}
+    const ext=kind==="image"?"jpg":(f.name.split(".").pop()||"mp4").toLowerCase().replace(/\W/g,"");
+    const path=uid+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+"."+ext;
+    const up=await sb.storage.from("media").upload(path,blob,{contentType:blob.type||f.type});
+    if(up.error)throw up.error;
+    const url=sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+    await insertMsg({text:inp.value.trim().slice(0,500),media:url,kind});
+    inp.value="";inp.placeholder=ph;
+  }catch(err){inp.placeholder="ارسال فایل ممکن نشد";setTimeout(()=>{inp.placeholder=ph},3000)}
+  inp.disabled=false;
+};
+
+$("add").onclick=()=>{$("ae").textContent="";$("ae").className="";$("ap").value="";$("mAdd").classList.add("show")};
+$("ac").onclick=()=>$("mAdd").classList.remove("show");
+$("ag").onclick=async()=>{
+  const p=norm($("ap").value),e=$("ae");
+  if(p.length<10){e.textContent="شماره معتبر نیست.";e.className="err";return}
+  const {data}=await sb.from("members").select("*").eq("phone",p).neq("id",uid).maybeSingle();
+  if(!data){e.textContent="این شماره هنوز در کلاس ثبت‌نام نکرده. لینک سایت را برایش بفرستید تا وارد شود.";e.className="err";return}
+  members[data.id]=data;
+  await sb.from("contacts").upsert({owner:uid,other:data.id});
+  contacts[data.id]=1;$("mAdd").classList.remove("show");cur=null;renderList();
+  openChat({id:pid(uid,data.id),title:data.name,ch:data.name[0],other:data.id});
+};
+$("jg").onclick=async()=>{
+  const n=$("jn").value.trim(),p=norm($("jp").value);
+  if(!n||p.length<10){$("je").textContent="نام و شمارهٔ معتبر وارد کنید.";return}
+  const {error}=await sb.from("members").upsert({id:uid,name:n.slice(0,40),phone:p});
+  if(error){$("je").textContent=error.code==="23505"?"این شماره قبلاً ثبت شده است.":"خطا در ثبت. دوباره تلاش کنید.";return}
+  me={id:uid,name:n,phone:p};members[uid]=me;$("mJoin").classList.remove("show");
+};
+$("send").onclick=send;$("inp").onkeydown=e=>{if(e.key==="Enter")send()};
+$("back").onclick=()=>{$("app").classList.remove("chat");if(ch){sb.removeChannel(ch);ch=null}cur=null;renderList()};
+
+async function loadMembers(){const {data}=await sb.from("members").select("*");(data||[]).forEach(m=>members[m.id]=m);renderList()}
+
+(async()=>{
+  renderList();
+  try{
+    if(SUPABASE_URL.startsWith("PASTE"))throw new Error("config");
+    sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    let {data:{session}}=await sb.auth.getSession();
+    if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+    uid=session.user.id;
+    await loadMembers();
+    me=members[uid]||null;if(!me)$("mJoin").classList.add("show");
+    const c=await sb.from("contacts").select("other").eq("owner",uid);(c.data||[]).forEach(x=>contacts[x.other]=1);
+    const inc=await sb.from("msgs").select("from_id").eq("to_id",uid).limit(200);(inc.data||[]).forEach(x=>incoming[x.from_id]=1);
+    renderList();
+    sb.channel("inbox").on("postgres_changes",{event:"INSERT",schema:"public",table:"msgs",filter:"to_id=eq."+uid},async p=>{
+      const f=p.new.from_id;if(!members[f])await loadMembers();incoming[f]=1;renderList()}).subscribe();
+    sb.channel("mem").on("postgres_changes",{event:"INSERT",schema:"public",table:"members"},p=>{members[p.new.id]=p.new;renderList()}).subscribe();
+  }catch(e){
+    $("list").innerHTML='<div class="empty"></div>';
+    $("list").firstChild.textContent=e.message==="config"?"اتصال به Supabase هنوز تنظیم نشده. کلید و آدرس را در فایل index.html وارد کنید.":"خطا در اتصال. تنظیمات Supabase (ورود ناشناس) را بررسی کنید.";
+  }
+})();
+</script>
+</body>
+</html>
